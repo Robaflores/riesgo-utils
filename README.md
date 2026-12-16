@@ -49,15 +49,15 @@ print(cuadro[0])
 #       amortizacion_mes=814.4, capital_pendiente=9185.6)
 
 print(format_euro(prestamo.intereses_totales(cuadro)))  # 272,89 €
-print(prestamo.total_pagado(cuadro))                    # 10272.89
-print(prestamo.tae_sin_comisiones())                    # 5.116...
+print(prestamo.total_pagado(cuadro))  # 10272.89
+print(prestamo.tae_sin_comisiones())  # 5.116...
 
 # Amortización anticipada de 2.000 € tras el mes 6, reduciendo la cuota
 # (modo="tiempo" reduce el plazo manteniendo la cuota)
 nuevo_cuadro = prestamo.amortizar(mes=6, importe=2000, modo="cuota")
 
 # Exportar a CSV (crea la carpeta si no existe y devuelve la ruta del fichero)
-fichero = exportar_cuadro_csv(nuevo_cuadro, "salida")   # salida/datos.csv
+fichero = exportar_cuadro_csv(nuevo_cuadro, "salida")  # salida/datos.csv
 ```
 
 ## Desarrollo
