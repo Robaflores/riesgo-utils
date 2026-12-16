@@ -7,7 +7,7 @@ from riesgo_utils.finanzas import tae_sin_comision as tae_sin
 
 
 @dataclass(frozen=True)
-class Cuota:  # dataclass Cuota con número, importe, intereses, amortización y capital pte
+class Cuota:  # dataclass Cuota  número, importe, intereses, amortización y capital pte
     numero: int
     importe_mes: float
     interes_mes: float
