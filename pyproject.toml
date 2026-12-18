@@ -26,3 +26,9 @@ line-length = 88
 [tool.ruff.lint]
 extend-select = ["E", "W", "F", "I", "N", "UP", "B", "SIM"]
 
+[tool.uv]
+no-binary-package = ["mypy"]
+
+[tool.mypy]
+strict = true
+files = ["src"]

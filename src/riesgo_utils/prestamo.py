@@ -1,37 +1,47 @@
 # prestamo
 from dataclasses import dataclass, replace
+from decimal import Decimal
+from typing import Literal, get_args
 
 from riesgo_utils.finanzas import cuota as calculo_cuota
 from riesgo_utils.finanzas import redondeo_importe as redondeo
 from riesgo_utils.finanzas import tae_sin_comision as tae_sin
 
+ModoAmortizacion = Literal["tiempo", "cuota"]
+MODOS_VALIDOS = get_args(ModoAmortizacion)  # ("tiempo", "cuota")
+
 
 @dataclass(frozen=True)
 class Cuota:  # dataclass Cuota  número, importe, intereses, amortización y capital pte
     numero: int
-    importe_mes: float
-    interes_mes: float
-    amortizacion_mes: float
-    capital_pendiente: float
+    importe_mes: Decimal
+    interes_mes: Decimal
+    amortizacion_mes: Decimal
+    capital_pendiente: Decimal
 
 
-# Prestamo convierte el TIN en tasa mensual (TIN / 100 / 12)
-# y llama a tu cuota(), que ya trabaja en meses.
-# cuadro, amortizar, intereses_totales, total_pagado
 class Prestamo:
-    def __init__(self, capital, tin, plazos):
+    """Préstamo con cuota constante (sistema francés).
+
+    Convierte el TIN anual en tasa mensual (TIN / 100 / 12) y calcula la cuota
+    con la función cuota(), que trabaja en meses.
+
+    Métodos principales: cuadro, amortizar, intereses_totales y total_pagado.
+    """
+
+    def __init__(self, capital: Decimal, tin: Decimal, plazos: int) -> None:
         if capital <= 0:
             raise ValueError("El capital debe ser positivo")
         if plazos <= 0:
             raise ValueError("El plazo debe ser al menos un mes")
         if tin < 0:
             raise ValueError("El TIN debe ser un porcentaje positivo")
-        self.capital = capital
-        self.tin = tin
-        self.tasa_mensual = tin / 100 / 12
-        self.plazos = plazos
+        self.capital: Decimal = capital
+        self.tin: Decimal = tin
+        self.tasa_mensual: Decimal = tin / Decimal(100) / Decimal(12)
+        self.plazos: int = plazos
 
-    def cuadro(self):
+    def cuadro(self) -> list[Cuota]:
         lista_cuotas = []
         cuota_mensual = redondeo(
             calculo_cuota(self.capital, self.tasa_mensual, self.plazos)
@@ -61,12 +71,14 @@ class Prestamo:
             )
         return lista_cuotas
 
-    def amortizar(self, mes, importe, modo):
+    def amortizar(
+        self, mes: int, importe: Decimal, modo: ModoAmortizacion
+    ) -> list[Cuota]:
         if importe <= 0:
             raise ValueError("Se debe amortizar un valor positivo mayor a 0")
         if not 1 <= mes < self.plazos:
             raise ValueError("No se puede amortizar desde un mes mayor a inicial")
-        if modo not in ("cuota", "tiempo"):
+        if modo not in MODOS_VALIDOS:
             raise ValueError("El modo de amortización debe ser cuota o tiempo")
         original = self.cuadro()  # entrada: siempre el préstamo calculado
         pendiente = original[mes - 1].capital_pendiente
@@ -126,21 +138,21 @@ class Prestamo:
                 )
         return filas
 
-    def intereses_totales(self, cuadro=None):
+    def intereses_totales(self, cuadro: list[Cuota] | None = None) -> Decimal:
         cuadro_calculo = cuadro if cuadro is not None else self.cuadro()
-        return sum(f.interes_mes for f in cuadro_calculo)
+        return sum((f.interes_mes for f in cuadro_calculo), Decimal(0))
 
-    def amortizado_mes_total(self, cuadro=None):
+    def amortizado_mes_total(self, cuadro: list[Cuota] | None = None) -> Decimal:
         cuadro_calculo = cuadro if cuadro is not None else self.cuadro()
-        return sum(f.amortizacion_mes for f in cuadro_calculo)
+        return sum((f.amortizacion_mes for f in cuadro_calculo), Decimal(0))
 
-    def importe_mes_total(self, cuadro=None):
+    def importe_mes_total(self, cuadro: list[Cuota] | None = None) -> Decimal:
         cuadro_calculo = cuadro if cuadro is not None else self.cuadro()
-        return sum(f.importe_mes for f in cuadro_calculo)
+        return sum((f.importe_mes for f in cuadro_calculo), Decimal(0))
 
-    def total_pagado(self, cuadro=None):
+    def total_pagado(self, cuadro: list[Cuota] | None = None) -> Decimal:
         cuadro_calculo = cuadro if cuadro is not None else self.cuadro()
-        return float(self.capital + self.intereses_totales(cuadro_calculo))
+        return self.capital + self.intereses_totales(cuadro_calculo)
 
-    def tae_sin_comisiones(self):
+    def tae_sin_comisiones(self) -> Decimal:
         return tae_sin(self.tin)
