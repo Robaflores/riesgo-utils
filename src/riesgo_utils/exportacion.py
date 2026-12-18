@@ -2,9 +2,10 @@ import csv
 from pathlib import Path
 
 from riesgo_utils.formato import format_importe
+from riesgo_utils.prestamo import Cuota
 
 
-def exportar_cuadro_csv(in_cuadro, in_ruta):
+def exportar_cuadro_csv(in_cuadro: list[Cuota], in_ruta: str | Path) -> Path:
     if in_cuadro is None:
         raise ValueError("Para exportar debe existir un cuadro calculado previo")
     cuadro = in_cuadro
