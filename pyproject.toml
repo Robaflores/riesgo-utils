@@ -17,6 +17,7 @@ build-backend = "uv_build"
 dev = [
     "mypy>=2.4.1",
     "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
     "ruff>=0.17.7",
 ]
 [tool.ruff]
@@ -32,3 +33,6 @@ no-binary-package = ["mypy"]
 [tool.mypy]
 strict = true
 files = ["src"]
+
+[tool.pytest.ini_options]
+ addopts = "--cov=riesgo_utils --cov-report=term-missing --cov-fail-under=85"
