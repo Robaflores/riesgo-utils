@@ -3,21 +3,26 @@ from decimal import Decimal
 import pytest
 
 from riesgo_utils import prestamo
+from riesgo_utils.prestamo import ModoAmortizacion
 
 
-def test_prestamo_cero_meses_falla_value() -> None:
-    with pytest.raises(ValueError):
-        prestamo.Prestamo(Decimal(10000), Decimal("3.5"), 0)
-
-
-def test_prestamo_capital_negativo_value() -> None:
-    with pytest.raises(ValueError):
-        prestamo.Prestamo(-10000, 0, 12)
-
-
-def test_prestamo_cuota_negativa_value() -> None:
-    with pytest.raises(ValueError):
-        prestamo.Prestamo(10000, -1, 12)
+@pytest.mark.parametrize(
+    "capital, tin, plazos, mensaje",
+    [
+        pytest.param(Decimal(10000), Decimal("0.005"), 0, "plazo", id="0 meses"),
+        pytest.param(Decimal(-12000), Decimal(0), 12, "capital", id="capital negativo"),
+        pytest.param(
+            Decimal(10000), Decimal("0.005"), -1, "plazo", id="meses negativo"
+        ),
+        pytest.param(Decimal(12000), Decimal(-1), 12, "TIN", id="tin negativo"),
+        pytest.param(Decimal(0), Decimal(1), 11, "capital", id="capital cero"),
+    ],
+)
+def test_prestamo_err_value(
+    capital: Decimal, tin: Decimal, plazos: int, mensaje: str
+) -> None:
+    with pytest.raises(ValueError, match=mensaje):
+        prestamo.Prestamo(capital, tin, plazos)
 
 
 def test_amort_tiempo_importe_mayor_pdte(prestamo_base48: prestamo.Prestamo) -> None:
@@ -102,3 +107,59 @@ def test_func_importe_pagado_tot_mes_prest(
     prestamo_base_tot: prestamo.Prestamo,
 ) -> None:
     assert prestamo_base_tot.importe_mes_total() == Decimal("10661.86")
+
+
+def test_func_importe_pagado_total(prestamo_base_tot: prestamo.Prestamo) -> None:
+    assert prestamo_base_tot.total_pagado() == Decimal("10661.86")
+
+
+def test_tae_sin_comisiones(prestamo_base: prestamo.Prestamo) -> None:
+    assert prestamo_base.tae_sin_comisiones() == Decimal("6.17")
+
+
+@pytest.mark.parametrize("mes", [1, 6, 11])
+@pytest.mark.parametrize("modo", ["tiempo", "cuota"])
+def test_amort_un_centimo_sobre_pendiente_falla(
+    prestamo_base: prestamo.Prestamo, mes: int, modo: ModoAmortizacion
+) -> None:
+    pendiente = prestamo_base.cuadro()[mes - 1].capital_pendiente
+    with pytest.raises(ValueError, match="pendiente"):
+        prestamo_base.amortizar(mes, pendiente + Decimal("0.01"), modo)
+
+
+@pytest.mark.parametrize("mes", [1, 6, 11])
+@pytest.mark.parametrize("modo", ["tiempo", "cuota"])
+def test_amort_igual_al_pendiente_liquida(
+    prestamo_base: prestamo.Prestamo, mes: int, modo: ModoAmortizacion
+) -> None:
+    pendiente = prestamo_base.cuadro()[mes - 1].capital_pendiente
+    filas = prestamo_base.amortizar(mes, pendiente, modo)
+    assert filas[-1].capital_pendiente == Decimal(0)
+
+
+@pytest.mark.parametrize(
+    "mes, importe, modo, mensaje",
+    [
+        pytest.param(6, Decimal(0), "cuota", "positivo", id="importe cero"),
+        pytest.param(6, Decimal(-10), "tiempo", "positivo", id="importe negativo"),
+        pytest.param(0, Decimal(1000), "tiempo", "mes", id="mes cero"),
+        pytest.param(-1, Decimal(1000), "cuota", "mes", id="mes negativo"),
+        pytest.param(12, Decimal(1000), "tiempo", "mes", id="mes_igual_plazos"),
+        pytest.param(13, Decimal(1000), "cuota", "mes", id="mes mayor plazos"),
+        pytest.param(6, Decimal(1000), "anual", "modo", id="modo desconocido"),
+        pytest.param(6, Decimal(1000), "TIEMPO", "modo", id="modo en mayuscula"),
+        pytest.param(6, Decimal(1000), "", "modo", id="modo nulo"),
+        pytest.param(
+            6, Decimal(100000), "cuota", "pendiente", id="importe_mayor_pendiente"
+        ),
+    ],
+)
+def test_amortizacion_err(
+    prestamo_base: prestamo.Prestamo,
+    mes: int,
+    importe: Decimal,
+    modo: ModoAmortizacion,
+    mensaje: str,
+) -> None:
+    with pytest.raises(ValueError, match=mensaje):
+        prestamo_base.amortizar(mes, importe, modo)

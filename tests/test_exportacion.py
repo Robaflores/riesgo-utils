@@ -24,5 +24,5 @@ def test_csv_tmp_path(cuadro, tmp_path) -> None:
 
 def test_csv_sin_cuadro(tmp_path) -> None:
     carpeta = tmp_path / "data"
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError,match="debe existir"):
         exportar_cuadro_csv(None, carpeta)
