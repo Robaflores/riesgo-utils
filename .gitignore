@@ -5,6 +5,8 @@ build/
 dist/
 wheels/
 *.egg-info
+.tmp-review-pytest
+.coverage
 
 # Virtual environments
 .venv

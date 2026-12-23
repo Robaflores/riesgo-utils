@@ -4,8 +4,8 @@ from decimal import ROUND_HALF_UP, Decimal
 def cuota(capital: Decimal, tasa_mensual: Decimal, tiempo_meses: int) -> Decimal:
     if tiempo_meses <= 0:
         raise ValueError("El tiempo debe ser al menos un mes")
-    elif capital < 0:
-        raise ValueError("El capital no puede ser inferior a 0")
+    elif capital <= 0:
+        raise ValueError("El capital no puede ser inferior o igual a 0")
     elif tasa_mensual < 0:
         raise ValueError("Revisa el valor de la tasa mensual para que sea positivo")
     elif tasa_mensual == 0:
@@ -17,9 +17,9 @@ def cuota(capital: Decimal, tasa_mensual: Decimal, tiempo_meses: int) -> Decimal
 
 
 def tae_sin_comision(tin: Decimal) -> Decimal:
-    tasa_mensual = tin / 100 / 12
+    tasa_mensual = tin / Decimal(100) / Decimal(12)
     tasa_tae = ((1 + tasa_mensual) ** 12 - 1) * 100
-    return tasa_tae
+    return tasa_tae.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
 
 def redondeo_importe(importe: Decimal) -> Decimal:
